@@ -1,0 +1,5 @@
+# Vendored flutter_inappwebview_windows with the keyboard-focus
+# fix (see ../AGENTS.md, "Vendored Windows WebView plugin").
+dependency_overrides:
+  flutter_inappwebview_windows:
+    path: third_party/flutter_inappwebview_windows

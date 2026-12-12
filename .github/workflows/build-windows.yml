@@ -1,0 +1,50 @@
+name: Build Windows (release, unsigned test build)
+
+# Disabled by design: manual runs only, no automatic builds
+# on push. CI/CD is paused; revisit when builds are wanted.
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      # Build logic lives in build/build.windows.dart (pub get,
+      # analyze, tests, release build, Inno Setup installer);
+      # keep it there. Inno Setup 6 is preinstalled on the
+      # windows-2022 image.
+      - name: Build Windows installer
+        run: dart run build/build.windows.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ha-view-windows-release-unsigned
+          path: build/output/HAView-Setup.exe
+      # Keep only the latest artifact: delete every older
+      # artifact with this name, so old builds don't pile up.
+      - name: Delete older artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const name = 'ha-view-windows-release-unsigned';
+            const { data } = await github.rest.actions.listArtifactsForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100,
+            });
+            const same = data.artifacts
+              .filter((a) => a.name === name)
+              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            for (const artifact of same.slice(1)) {
+              await github.rest.actions.deleteArtifact({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                artifact_id: artifact.id,
+              });
+            }
